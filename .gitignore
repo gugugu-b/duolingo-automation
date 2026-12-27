@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Runtime caches
+.cache/
+*.swp
