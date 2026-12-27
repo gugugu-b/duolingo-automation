@@ -19,6 +19,21 @@
 技能的操作对象是 **macOS 自带的 iPhone 镜像（iPhone Mirroring）**：Agent 通过 CUA 取窗口截图、用 OCR 量坐标、再用窗口级点击操作多邻国。
 它不需要多邻国 API，也不需要登录凭据；登录状态来自你已经在 iPhone 上打开的 App。
 
+## 配套的 Agent 与 DSH 插件
+
+这套 skill 不是独立程序，实际执行要靠 **DeepSeek Harness（DSH）桌面版** 的 Agent 能力。验证时用的是这套组合：
+
+| 组成 | 验证过的配置 |
+| --- | --- |
+| Agent Harness | DeepSeek Harness 桌面版 0.3.0-rc.5 |
+| Agent 预设 | **PTC**（持久 PTC，id `ptc`）；在 DSH「设置 → Agent 预设」中选择 |
+| 模型 | DeepSeek-V4.1-Flash-1214 |
+| DSH 插件 | DSH 内置 **自动电脑操作**（Computer use / CUA）：`@deepseek-ai/dsh-cua` + macOS provider `@deepseek-ai/dsh-cua-macos` |
+| 配套 Skill | DSH 内置 `computer-use` + 本仓库的 `duolingo-automation` |
+| 系统权限 | macOS「辅助功能」+「屏幕录制」；第一次控制「iPhone 镜像」时给应用授权 |
+
+在 DSH 里把内置的 **自动电脑操作** 插件打开，Agent 预设选 **PTC**；不需要另外安装第三方插件或 MCP。Chat 预设不提供 CUA，不能用。
+
 ## 当前验证情况（使用环境）
 
 **截至 2026-12-27：在 macOS + iPhone 镜像 + DeepSeek Harness 的组合上已实测跑通。**
@@ -32,8 +47,11 @@
 | 电脑 | MacBook Pro（Mac17,13），Apple M5 Pro，24 GB 内存，arm64 |
 | 操作系统 | macOS 27.3（26C62） |
 | 手机连接 | macOS 自带 iPhone 镜像，iPhone Mirroring.app 2.2 |
-| Agent / Harness | DeepSeek Harness 0.3.0-rc.5 |
+| Agent / Harness | DeepSeek Harness 桌面版 0.3.0-rc.5 |
+| Agent 预设 | PTC（`ptc`，持久 PTC） |
 | 模型 | DeepSeek-V4.1-Flash-1214 |
+| DSH 插件 | 内置「自动电脑操作」（Computer use / CUA）：`@deepseek-ai/dsh-cua` + `@deepseek-ai/dsh-cua-macos` |
+| 配套 Skill | `computer-use` + 本仓库 `duolingo-automation` |
 | OCR | macOS Vision（Swift 6.4.4），本地 `zh-Hans` + `en-US` 识别 |
 | 多邻国界面 | 简体中文，iPhone 镜像窗口 |
 | 截图 / 窗口 | 实测 804×1772 px / 402×886 pt，另有 812×1788 px / 406×894 pt；尺寸会变，必须从每次截图现取 |
@@ -49,7 +67,7 @@
 ### 没有验证
 
 - Windows、Linux、Android、多邻国网页版；
-- 其他 Agent Harness、其他模型、其他界面语言；
+- 其他 Agent Harness、其他 Agent 预设 / 插件组合、其他模型、其他界面语言；
 - 其他 iPhone / Mac / 显示器 / 窗口尺寸；
 - 长时间无人值守；多邻国改版后的新文案、新版式、新题型。
 
@@ -101,11 +119,20 @@ DSH 会从 `.dsh/skills/<name>/SKILL.md` 发现 skill（本次验证版本为 0.
 
 已经有一份 skill，只想覆盖本地这一份的话，把整个目录 `cp -R` 到上面的位置即可。
 
+### 在 DeepSeek Harness 里启用配套插件
+
+1. 在 DSH「设置 → Agent 预设」里选 **PTC**（持久 PTC）。
+2. 在 DSH 的插件页确认内置的 **自动电脑操作（Computer use）** 已启用，并按提示授予 macOS「辅助功能」「屏幕录制」权限。
+3. 第一次控制「iPhone 镜像」时，在 DSH 的授权卡片里允许该应用。
+4. DSH 内置的 `computer-use` 与本仓库的 `duolingo-automation` 都要在会话中可见（本 skill 要求调用 CUA 前先读 `computer-use`）。
+
+> 这套组合不需要额外的第三方插件或 MCP。
+
 ### 可选依赖（跑辅助脚本才需要）
 
 - macOS + Xcode Command Line Tools（`swift`，给 Vision OCR 用）：`xcode-select --install`
 - Python 3 + Pillow（`crop_ocr.py` / `btncenter.py` 用）：`python3 -m pip install pillow`
-- 要操作多邻国本身，还需要：iPhone 已与 Mac 配对并打开 iPhone 镜像；给 DeepSeek Harness 打开 macOS 的「辅助功能」与「屏幕录制」权限；可用的 CUA 工具。
+- 要操作多邻国本身，还需要：iPhone 已与 Mac 配对并打开 iPhone 镜像；DSH 的「自动电脑操作」插件已启用并完成授权（见上）。
 
 ## 使用方式
 

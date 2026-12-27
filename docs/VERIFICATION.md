@@ -12,6 +12,9 @@
 | 操作系统 | macOS 27.3（26C62） |
 | 手机连接 | macOS 自带 iPhone 镜像（iPhone Mirroring.app 2.2）；iPhone 已配对 |
 | Agent / Harness | DeepSeek Harness（macOS 桌面版）0.3.0-rc.5 |
+| Agent 预设 | PTC（`ptc`，持久 PTC）；17 个验证会话的 `agentPreset` 均为 `ptc` |
+| DSH 插件 | 内置「自动电脑操作」（Computer use / CUA）：`@deepseek-ai/dsh-cua` + `@deepseek-ai/dsh-cua-macos` |
+| 配套 Skill | DSH 内置 `computer-use` + `duolingo-automation` |
 | 模型 | DeepSeek-V4.1-Flash-1214 |
 | OCR | macOS Vision（Swift 6.4.4），`zh-Hans` + `en-US` 本地识别 |
 | Python | 3.9.6；Pillow 11.3.0（辅助脚本） |
@@ -52,6 +55,7 @@
 ## 已验证的交互
 
 - [x] DSH 能从 `.dsh/skills/duolingo-automation/SKILL.md` 发现并加载该 skill（provider = filesystem）。
+- [x] 使用 DSH 内置 CUA（`cua` 工具）与 `computer-use` skill；Agent 预设为 PTC。
 - [x] 在章节选择界面优先选「晋升传奇 + xx 经验」。
 - [x] 进入路径后识别并选择「外框不一样」的高亮节点，先总结节点特征再开始。
 - [x] 遇到听力 / 口语题，点「现在不做听力题」/「现在不做口语题」跳过；不做题、不猜、不录音。
