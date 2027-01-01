@@ -13,10 +13,10 @@
 
 - 一份给 AI Agent 读的 `SKILL.md`：包含答题策略、点击规则、安全禁区、执行检查表。
 - 3 张「千万别点」的图标参照图。
-- 4 个 macOS 辅助脚本：Swift Vision OCR、裁剪放大后再 OCR、绿色按钮中心定位。
+- 6 个 macOS 辅助脚本：Swift Vision OCR、裁剪放大后再 OCR、绿色按钮中心定位、通用亮色 CTA 中心定位、词牌/选项卡 bbox 检测。
 - 一份带环境和结果的验证记录：[docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
-技能的操作对象是 **macOS 自带的 iPhone 镜像（iPhone Mirroring）**：Agent 通过 CUA 取窗口截图、用 OCR 量坐标、再用窗口级点击操作多邻国。
+技能的操作对象是 **macOS 自带的 iPhone 镜像（iPhone Mirroring）**：Agent 通过 CUA 取窗口截图、用像素脚本/OCR 量坐标、再用窗口级点击操作多邻国。
 它不需要多邻国 API，也不需要登录凭据；登录状态来自你已经在 iPhone 上打开的 App。
 
 ## 配套的 Agent 与 DSH 插件
@@ -36,14 +36,14 @@
 
 ## 当前验证情况（使用环境）
 
-**截至 2026-12-27：在 macOS + iPhone 镜像 + DeepSeek Harness 的组合上已实测跑通。**
-2026-12-13 开始尝试，2026-12-15 首次完整完成一单元，最后一次验证是 2026-12-26。
+**截至 2027-01-01：在 macOS + iPhone 镜像 + DeepSeek Harness 的组合上已实测跑通。**
+2026-12-13 开始尝试，2026-12-15 首次完整完成一单元，最后一次验证是 2027-01-01。
 
 ### 使用环境
 
 | 项目 | 当时的值 |
 | --- | --- |
-| 验证时间 | 2026-12-13 ～ 2026-12-26（Asia/Shanghai） |
+| 验证时间 | 2026-12-13 ～ 2027-01-01（Asia/Shanghai） |
 | 电脑 | MacBook Pro（Mac17,13），Apple M5 Pro，24 GB 内存，arm64 |
 | 操作系统 | macOS 27.3（26C62） |
 | 手机连接 | macOS 自带 iPhone 镜像，iPhone Mirroring.app 2.2 |
@@ -54,7 +54,7 @@
 | 配套 Skill | `computer-use` + 本仓库 `duolingo-automation` |
 | OCR | macOS Vision（Swift 6.4.4），本地 `zh-Hans` + `en-US` 识别 |
 | 多邻国界面 | 简体中文，iPhone 镜像窗口 |
-| 截图 / 窗口 | 实测 804×1772 px / 402×886 pt，另有 812×1788 px / 406×894 pt；尺寸会变，必须从每次截图现取 |
+| 截图 / 窗口 | 实测 804×1772 px / 402×886 pt，另有 812×1788 px / 406×894 pt、716×1580 px / 358×790 pt；尺寸会变，必须从每次截图现取 |
 
 ### 实测结果
 
@@ -62,6 +62,7 @@
 - ✅ 完整闭环：选高亮节点 → 开始课程 → 逐题作答 → 跳过听力/口语 → 结算 → 领取奖励 → 回到学习路径。
 - ✅ 验证过「晋升传奇 + xx 经验」、最新单元里外框不一样的高亮节点、听力/口语题的「现在不做…」按钮、「输入答案」翻译、下划线填空、绿色按钮中心像素定位。
 - ✅ 多次拿到 100% 正确率并触发传奇结算（不保证每次）。
+- ✅ 2027-01-01 继续验证：完成「描述衣物细节」单元（传奇等级 6/6 + 小故事收尾 →「单元完成！」），英语分数 21.1、连胜 318；新增 find_tokens.py / ctacenter.py 解决目测坐标与按钮变色问题（详见 [docs/RETROSPECTIVE-2027-01-01.md](docs/RETROSPECTIVE-2027-01-01.md)）。
 - ⚠️ 中途也有失败或被手动接管的尝试（窗口被舞台管理器缩小、窗口进程不可用等），未计入成功。
 
 ### 没有验证
@@ -85,15 +86,18 @@ duolingo-automation/
 │   ├── close-icon.png
 │   ├── forbidden-mirroring-buttons.png
 │   └── share-icon.png
-├── scripts/                 # 可选：OCR / 裁剪 / 绿色按钮定位
+├── scripts/                 # 可选：OCR / 裁剪 / 按钮定位 / 词牌检测
 │   ├── README.md
 │   ├── ocr.sh
 │   ├── ocr.swift
 │   ├── crop_ocr.py
-│   └── btncenter.py
+│   ├── btncenter.py
+│   ├── ctacenter.py
+│   └── find_tokens.py
 └── docs/
     ├── RULES.md             # 完整中文规则原文
-    └── VERIFICATION.md      # 环境与验证记录
+    ├── VERIFICATION.md      # 环境与验证记录
+    └── RETROSPECTIVE-2027-01-01.md  # 2027-01-01 错误复盘与提速
 ```
 
 ## 安装
@@ -153,6 +157,8 @@ Agent 会先读 `SKILL.md`，然后按它：判题型 → 选章节 → 进入�
 python3 scripts/crop_ocr.py shot.png 0 1200 800 1500 1.5 crop.png
 ./scripts/ocr.sh crop.png
 python3 scripts/btncenter.py shot.png              # CENTER x y
+python3 scripts/ctacenter.py shot.png              # 通用亮色 CTA 中心
+python3 scripts/find_tokens.py shot.png            # 词牌/选项卡中心
 ```
 
 更详细的脚本说明见 [scripts/README.md](scripts/README.md)。
@@ -161,14 +167,14 @@ python3 scripts/btncenter.py shot.png              # CENTER x y
 
 1. **听力 / 口语一律跳过**：先找界面上的「现在不做听力题」「现在不做口语题」按钮；没有就跳过或结束本轮。不猜、不录音。
    例外：「翻译单词」等翻译题即使有麦克风，只要底部有「输入答案」，就点它改用键盘作答。
-2. **选章节优先「晋升传奇」**：出现「晋升传奇 + xx 经验」开始按钮就选它。
-3. **最新单元选外框不一样的节点**：外圈有高亮光环（可能还有浅蓝色小箭头）；看外框不看图标（可能是奖杯、星星、耳机、书本）；选中后先总结该节点特征再开始。
+2. **选章节优先「晋升传奇 / 传奇等级」**：出现「晋升传奇 + xx 经验」或金色「传奇等级 + xx 经验」开始按钮就选它。
+3. **最新单元选外框不一样的节点**：外圈有高亮光环（可能还有浅蓝色小箭头）；看外框不看图标（可能是奖杯、星星、耳机、书本）；选中后先总结该节点特征再开始；6/6 后若还有小故事节点，继续做完直到「单元完成！」。
 4. **点卡片中心**；作答完优先点「检查」「继续」「冲啊」「领取经验」这类正向按钮。
-5. **别碰禁区**：不点「分享」「退出」、分享图标、左上角 ✕；不点 iPhone 镜像右上角的「主屏幕」「App 切换器」，不退出多邻国。
-6. **每道题都重新量**：用最新截图的 OCR / 像素边界取 bbox 中心再点；点后立刻确认，没反应就重测，不要重复盲点同一位置。
+5. **别碰禁区**：课程/答题界面不点「分享」「退出」、分享图标、左上角 ✕；误入「分享英语分数」页只点该页自己的 ✕ 返回；不点 iPhone 镜像右上角的「主屏幕」「App 切换器」，不退出多邻国。
+6. **每道题都重新量**：用最新截图 + `scripts/find_tokens.py` / `scripts/ctacenter.py` 取 bbox 中心再点；不靠目测，点后立刻确认，没反应就重测，不要重复盲点同一位置。动画停稳后再量；窗口移动后要重新 `getWindow` 取新句柄。
 7. 只用 CUA 的**窗口级**点击，不用系统级全局点击脚本；`dispatched: true` 不等于点中。
 8. OCR 用 macOS Vision（`scripts/ocr.sh`，带自己的 module cache 路径）；不要用 JXA；截图用新文件名并核对 md5。
-9. 「完成翻译」填空：先点中下划线空白，再用 **app 级** `typeText`（`win.typeText` 不支持）；绿色按钮用 `scripts/btncenter.py` 找像素中心。
+9. 「完成翻译」填空：先点中下划线空白，再用 **app 级** `typeText`（`win.typeText` 不支持）；按钮用 `scripts/ctacenter.py` 找像素中心（绿色按钮也可用 `btncenter.py`）。
 10. 点「开始」后看到流光 / 旋转动画就是正在加载：只等不重点，别点空白；等最多约 90 秒再重新量。
 
 完整规则（含执行检查表、OCR 沙箱坑）见 [SKILL.md](SKILL.md)，更完整的中文规则原文见 [docs/RULES.md](docs/RULES.md)。

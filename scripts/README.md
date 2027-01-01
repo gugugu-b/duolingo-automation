@@ -8,6 +8,8 @@
 | `ocr.swift` | OCR 源码（`scripts/ocr.sh` 会调用它） |
 | `crop_ocr.py <src> x0 y0 x1 y1 [scale] <out>` | 裁剪并放大一块区域再 OCR，默认 `scale=1.5` |
 | `btncenter.py <screenshot>` | 在下半屏找最大绿色连通块，输出按钮中心 `CENTER x y` |
+| `ctacenter.py <screenshot> [--full]` | 找下半屏（`--full` 为从 25% 高度起）最大亮色宽按钮（绿/黄/蓝/紫/白通用），输出候选与 `CENTER x y` |
+| `find_tokens.py <screenshot> [--min-y 0.35] [--max-w 420]` | 按行识别词牌 / 选项卡的 bbox 与中心，输出 `center=(x,y)` |
 
 ## OCR 坐标怎么读
 
@@ -22,7 +24,7 @@
 ## 依赖
 
 - macOS + Xcode Command Line Tools（提供 `swift`）：`xcode-select --install`
-- Python 3 + Pillow（`crop_ocr.py`、`btncenter.py`）：`python3 -m pip install pillow`
+- Python 3 + Pillow（`crop_ocr.py`、`btncenter.py`、`ctacenter.py`、`find_tokens.py`）：`python3 -m pip install pillow`
 
 ## 用法
 
@@ -31,9 +33,28 @@
 python3 scripts/crop_ocr.py shot.png 0 1200 800 1500 1.5 crop.png
 ./scripts/ocr.sh crop.png
 python3 scripts/btncenter.py shot.png
+python3 scripts/ctacenter.py shot.png
+python3 scripts/find_tokens.py shot.png
+python3 scripts/ctacenter.py popup.png --full
 ```
 
 `crop_ocr.py` 得到的 OCR 坐标要换算回原图：`原图坐标 = 裁剪坐标 / scale + (x0, y0)`。
+
+## 词牌 / 按钮检测（推荐，OCR 不可用时也能用）
+
+`find_tokens.py` 直接在截图上找深色底上的亮色圆角框（词牌、答案区 token、小选项卡），按中心 y 分行输出：
+
+```text
+-- row 1 (y~1125) --
+  center=(135,1125)  bbox=(80,1087,190,1163)  px=1888
+  center=(240,1125)  bbox=(202,1087,279,1163)  px=1460
+```
+
+输出坐标就是截图里的像素坐标，可以直接传给 CUA 的 `window.click([x, y])`。
+
+`ctacenter.py` 找下半屏最大的亮色宽按钮，兼容「继续/检查/领取经验」在不同页面出现的绿、黄、蓝、紫、白等颜色；启用状态才会被检测到（未启用的灰色按钮不会输出）。弹窗里的金色按钮（如「传奇等级」「开始 +135 经验」）不在底部时，加 `--full` 会从屏幕 25% 高度起找并列出前 5 个候选。
+
+**2027-01-01 实测**：对 716×1580 的已选答案截图，`ctacenter.py` 输出 `CENTER 362 1452`；对灰色未启用的检查按钮截图无输出。
 
 ## Swift module cache
 
